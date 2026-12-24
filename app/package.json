@@ -1,0 +1,6 @@
+{
+  "name": "review-dev",
+  "private": true,
+  "scripts": { "build": "node build.cjs" },
+  "devDependencies": { "playwright": "^1.65.2" }
+}

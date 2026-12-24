@@ -1,0 +1,7 @@
+data/
+*.old-*.exe
+app/target/
+*.lnk
+app/node_modules/
+Review.exe
+dist/

@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141416'/%3E%3Cpath d='M18 15l30 17-30 17z' fill='%23fff'/%3E%3Ccircle cx='48' cy='16' r='9' fill='%232455ff'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#141416;--panel:#1d1d20;--line:#303036;--fg:#f4f4f5;--dim:#a0a0a8;--mark:#2455ff;--on:#fff;--pen:#ff9f0a;--ok:#30d158;--old:#77777f;--btn:#2a2a2f;--hov:#3a3a41;--row:#2b2b30;--menu:#232327;--in:#141416;--pop:#1d1d20;--tag:#f4f4f5;--tagfg:#141416;--veil:#141416dd;--ph:#8f8f98;--ring:#fff8;--bar:#444;--head:#fff;--now:#8fa8ff;--sh:#000a}
+/* 颜色跟 Raymond Studio 频道走：炭黑、白、冷灰，蓝色只点要紧的地方。画面上的标记（--pen）留橙色：片子里常有同样的蓝，圈在上面看不清 */
+:root.light{--bg:#f1f3f7;--panel:#fff;--line:#d7dce6;--fg:#141416;--dim:#5c6473;--btn:#e1e4ea;--hov:#d2d7e0;--row:#eff3ff;--menu:#fff;--in:#f6f8fb;--pop:#fff;--tag:#141416;--tagfg:#f4f4f5;--veil:#f1f3f7e6;--ph:#687080;--ring:#0008;--bar:#b4bac6;--head:#141416;--now:#2455ff;--sh:#0003}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);user-select:none;-webkit-user-select:none}
+body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:56px minmax(0,1fr) 56px 96px;font:500 15px/1.5 Inter,"Source Han Sans CN","思源黑体 CN",sans-serif;font-feature-settings:"tnum"}
+button,textarea{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;outline:0}
+button{cursor:pointer}
+button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+
+header{position:relative;z-index:5;display:flex;align-items:center;gap:14px;padding:0 16px}
+header>button{flex:none;height:38px;padding:0 18px;border-radius:8px;font-weight:700;white-space:nowrap;background:var(--btn)}
+header>button:hover{background:var(--hov)}
+#open{display:flex;align-items:center;gap:9px;padding:0 16px 0 13px}
+#title{flex:1;min-width:0;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lang{padding:0 14px}#sun{padding:0;width:42px;display:grid;place-items:center}
+#lang,#sun,#clr{color:var(--dim)}#lang:hover,#sun:hover,#clr:hover{color:var(--fg)}
+#clr{display:flex;align-items:center;gap:8px;padding:0 11px}#clr span{display:none}#clr.sure{background:#d92d3a;color:#fff}#clr.sure span{display:inline}
+#start{position:fixed;inset:56px 0 0;display:grid;place-content:center;gap:6px;text-align:center;color:var(--dim)}
+body:not(.none) #start{display:none}
+#start b{color:var(--fg);font-size:22px;font-weight:700}
+#start:hover span{color:var(--fg)}
+#go.has{background:var(--mark);color:var(--on)}
+#toast,#nil{position:absolute;right:16px;top:54px;padding:5px 14px;border-radius:8px;background:var(--tag);color:var(--tagfg);font-size:14px;font-weight:700;box-shadow:0 6px 24px var(--sh);pointer-events:none;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
+#toast.on,#nil.on{opacity:1;transform:none}
+
+body.drop:after{content:attr(data-drop);position:fixed;inset:10px;z-index:20;display:grid;place-items:center;border:3px dashed var(--mark);border-radius:14px;background:var(--veil);font-size:26px;font-weight:700;pointer-events:none}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,22vw,320px);gap:16px;padding:0 16px;min-height:0}
+#wrap{container-type:size;display:grid;place-items:center;min-height:0}
+#stage{--ar:1.77778;position:relative;width:min(100cqw,calc(100cqh*var(--ar)));aspect-ratio:var(--ar);background:#000;border-radius:8px;overflow:hidden}
+#stage video{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}
+#stage video.on{visibility:visible}
+#cover{position:absolute;inset:0;width:100%;height:100%}
+#hit{position:absolute;inset:0;cursor:crosshair}
+#stage.idle #hit{cursor:none}
+#big{position:absolute;inset:0;display:grid;place-items:center;background:#0005}
+#big span{width:96px;height:96px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 8px 40px #0008}
+#big svg{width:38px;height:38px;fill:#111;margin-left:6px}
+#pin{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:4px solid var(--pen);box-shadow:0 0 0 1.5px #fff,inset 0 0 0 1.5px #fff,0 2px 12px #0009;pointer-events:none}
+#box{position:absolute;border:3px solid var(--pen);border-radius:4px;box-shadow:0 0 0 1px #0007,inset 0 0 0 1px #0007;pointer-events:none}
+#pop{position:absolute;width:340px;max-width:calc(100% - 16px);display:flex;align-items:flex-end;gap:8px;background:var(--pop);border:2px solid var(--mark);border-radius:12px;padding:8px 8px 8px 14px;box-shadow:0 12px 40px #000a}
+textarea{flex:1;min-width:0;resize:none;font-size:17px;line-height:26px;min-height:26px;max-height:130px;margin:4px 0;field-sizing:content;user-select:text;-webkit-user-select:text;cursor:text}
+textarea::placeholder{color:var(--ph)}
+form button{flex:none;height:34px;padding:0 12px;border-radius:7px;background:var(--mark);color:var(--on);font-weight:700;font-size:14px}
+
+aside{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--panel);border-radius:8px}
+#roll{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--bar) transparent}
+#ask{margin:8px;display:flex;align-items:flex-end;gap:8px;padding:6px 6px 6px 12px;border:2px solid var(--line);border-radius:10px;background:var(--in)}
+body:not(.run) #ask:focus-within{border-color:var(--mark)}
+body.run #say{caret-color:transparent}
+#ask textarea{font-size:15px;line-height:24px;min-height:24px}
+#ask button{display:none}#ask.on button{display:block}
+#empty{height:100%;display:grid;place-content:center;text-align:center;padding:20px;gap:6px;color:var(--dim)}
+#empty strong{color:var(--fg);font-size:17px;font-weight:700}
+#list{list-style:none;margin:0;padding:8px}
+#list:empty{display:none}
+#list li.new{animation:lit 1.4s}@keyframes lit{from{background:#2455ff80}}
+#list li{position:relative;padding:8px;border-radius:8px;cursor:pointer}
+#list li:hover,#list li.on{background:var(--row)}
+#list i{display:block;aspect-ratio:16/9;border-radius:5px;background:#000 center/contain no-repeat}
+#list p{margin:6px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
+#list small{color:var(--now);font-size:13px;font-weight:700;margin-right:8px}
+#list button{position:absolute;right:14px;top:14px;background:#000b;color:#fff;border-radius:6px;font-size:13px;padding:3px 10px;opacity:0}
+#list li:hover button,#list button:focus-visible,#list .re{opacity:1}#list .re{right:auto;left:14px}
+#list em{display:block;margin-top:2px;font-style:normal;font-size:13px;font-weight:700;color:var(--dim)}
+#list .old i,#list .old p{opacity:.55}#list .old small{color:var(--dim)}
+
+#bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 16px}
+#tc{color:var(--dim);font-size:15px}#tc b{color:var(--fg);font-weight:600}
+#play{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--btn)}
+#play:hover,#bar .r button:hover{background:var(--hov)}
+#play svg{width:18px;height:18px;fill:var(--fg)}
+#bar .r{justify-self:end;display:flex;gap:8px}
+#bar .r button{height:34px;min-width:48px;padding:0 10px;border-radius:7px;display:grid;place-items:center;color:var(--dim)}
+#bar .r button:hover{color:var(--fg)}
+#rate{position:relative}
+#rates{position:absolute;z-index:5;right:0;bottom:calc(100% + 8px);padding:6px;background:var(--menu);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 48px var(--sh)}
+#bar #rates button{display:block;width:84px;height:36px;color:var(--fg);font-weight:600}
+#bar #rates button.on{color:var(--now)}
+
+#tl{position:relative;margin:0 16px 16px;touch-action:none;cursor:pointer}
+#track{position:absolute;inset:22px 0 0}
+.seg{position:absolute;top:0;bottom:0;padding:0 1.5px}
+.seg>div{container-type:inline-size;position:relative;height:100%;border-radius:6px;overflow:hidden;background:var(--btn);display:flex}
+.seg i{flex:1 0 0;min-width:0;background-size:cover;background-position:center;filter:brightness(.5)}
+.seg.cur i{filter:brightness(.85)}
+.seg em{position:absolute;left:6px;bottom:10px;padding:0 7px;border-radius:5px;background:#000b;color:#fff;font-style:normal;font-weight:700;font-size:12px;line-height:20px;white-space:nowrap}
+@container (max-width:76px){.seg em span{display:none}}
+.seg.ok em:after{content:"";display:inline-block;width:10px;height:5px;margin-left:7px;border:solid var(--ok);border-width:0 0 2px 2px;transform:translateY(-3px) rotate(-45deg)}
+.flag{position:absolute;top:-1px;bottom:0;width:2px;margin-left:-1px;background:var(--mark);z-index:1}
+.flag b{white-space:nowrap;position:absolute;top:0;left:50%;transform:translateX(-50%);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--mark);color:var(--on);font-size:12px;line-height:20px;text-align:center;font-weight:700}
+.flag.old,.flag.old b{background:var(--old);z-index:0}.flag.old b{min-width:14px;width:14px;height:14px;top:3px}
+#head{position:absolute;z-index:2;top:12px;bottom:-4px;width:2px;margin-left:-1px;background:var(--head);pointer-events:none}
+#head:before{content:"";position:absolute;top:-2px;left:50%;transform:translateX(-50%);border:7px solid transparent;border-top-color:var(--head);border-bottom:0}
+#tip{position:absolute;z-index:3;top:-1px;transform:translateX(-50%);padding:0 7px;border-radius:5px;background:var(--tag);color:var(--tagfg);font-size:12px;line-height:19px;font-weight:700;pointer-events:none}
+body.none main,body.none #bar,body.none #tl{visibility:hidden}
+#how{position:fixed;inset:0;z-index:99;display:grid;place-content:center;gap:8px;text-align:center;background:var(--bg);color:var(--dim);font-size:16px}
+#how b{color:var(--fg);font-size:30px;line-height:1.5}
+</style>
+<script>
+// 这个文件只是界面的源码，已经编进 Review.exe 里
+if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('beforeend', '<div id="how"><b>Open Review.exe instead</b>This file is only the source of the interface<br>请双击 exe 打开，这个文件只是界面的源码</div>'); });
+</script>
+</head>
+<body class="none">
+<header>
+  <button id="open"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 19V5h6l2.5 3H21v11z"/></svg><span data-t="Open film|打开片子"></span></button>
+  <span id="title"></span>
+  <button id="sun"></button>
+  <button id="lang"></button>
+  <button id="clr" data-h="Clear all notes|清空所有建议" data-a="Clear all notes|清空所有建议"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10.4 11v5.2M13.6 11v5.2"/></svg><span data-t="Click again to clear|再点一次清空"></span></button>
+  <button id="md" data-t="Export notes|导出建议" data-h="Save this round as one Markdown file for your AI|把这一轮建议存成一个 MD 文件，交给 AI"></button>
+  <button id="go" data-t="Copy notes|复制建议"></button>
+  <div id="toast" role="status"></div><div id="nil" role="status"></div>
+</header>
+<main>
+  <section id="wrap"><div id="stage">
+    <canvas id="cover" hidden></canvas><div id="hit"></div><div id="box" hidden></div><div id="pin" hidden></div>
+    <form id="pop" hidden><textarea id="txt" rows="1" data-p="What's wrong here?|哪里不对？" autocomplete="off" spellcheck="false"></textarea><button type="submit" data-t="Enter|回车"></button></form>
+    <button id="big" data-a="Play|开始播放"><span><svg viewBox="0 0 24 24"><path d="M5 3l16 9-16 9z"/></svg></span></button>
+  </div></section>
+  <aside>
+    <div id="roll"><div id="empty"><strong data-t="See a problem? Click it|看到不对，就点那里"></strong><span data-t="Say what's wrong, press Enter, keep watching|说一句，按回车，接着看"></span></div><ol id="list"></ol></div>
+    <form id="ask"><textarea id="say" rows="1" autocomplete="off" spellcheck="false"></textarea><button type="submit" data-t="Enter|回车"></button></form>
+  </aside>
+</main>
+<div id="bar">
+  <span id="tc"></span>
+  <button id="play" data-a="Play or pause|播放或暂停" data-h="Space|空格"></button>
+  <span class="r"><span id="rate"><button id="spd" data-h="Speed|播放速度">1x</button><span id="rates" hidden></span></span><button id="fs" data-h="Full screen|全屏" data-a="Full screen|全屏"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></span>
+</div>
+<button id="start"><b></b><span></span></button>
+<div id="tl"><div id="track"></div><div id="head"></div><div id="tip" hidden></div></div>
+<script>
+const $ = s => document.querySelector(s), el = (t, c) => Object.assign(document.createElement(t), c || {}), enc = encodeURIComponent;
+const two = n => String(n).padStart(2, '0'), fmt = t => Math.floor(t / 60) + ':' + two(Math.floor(t % 60)), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+let zh = document.documentElement.lang !== 'en'; const T = (en, cn) => zh ? cn : en;      // 每句话都写两份，英文在前。后台按上次选的语言给页面，头一次是英文
+const DOWN = 'down', down = () => T('Review is not running. Please open it again', '后台没在运行，请重新打开审片');
+const web = window.WEB;                   // 网页版才有：没有 exe，由 web.js 在浏览器里顶替后台
+const api = (p, body) => web ? web.api(p, body) : fetch('/api/' + p, body === undefined ? {} : { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }).catch(() => { throw Error(DOWN); }).then(r => r.ok ? r.json() : r.text().then(t => Promise.reject(Error(t))));
+const UNDO = /^Mac/.test(navigator.platform) ? '⌘Z' : 'Ctrl+Z';
+const ICON = { play: '<svg viewBox="0 0 24 24" style="margin-left:3px"><path d="M5 3l16 9-16 9z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>' };
+const stage = $('#stage'), hit = $('#hit'), pop = $('#pop'), txt = $('#txt'), pin = $('#pin'), box = $('#box'), say = $('#say'), ask = $('#ask'), rates = $('#rates');
+let film = null, S = [], TOTAL = 0, FPS = 60, cur = 0, notes = [], edit = null, back = null, rate = 1;
+
+const v = () => S[cur].v, playing = () => !!film && !v().paused, now = () => ghost ? S[ghost.i].start + ghost.t : S[cur].start + v().currentTime;
+let hush; function toast(s, stay) { if (s === DOWN) s = down(); const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(hush); if (!stay) hush = setTimeout(() => t.classList.remove('on'), clamp(s.length * (zh ? 170 : 70), 1400, 5000)); }
+
+// ---- 播放 ----
+function shut(s) { if (s.v) { s.v.remove(); s.v.removeAttribute('src'); s.v.load(); s.v = null; } }
+function ready(i) {                     // 只开着正在看的这段和下一段
+  S.forEach((s, j) => { if (j !== i && j !== i + 1) shut(s); });
+  for (const j of [i, i + 1]) { const s = S[j]; if (!s || s.v) continue;
+    s.v = el('video', { src: s.src, preload: 'auto', playsInline: true }); stage.prepend(s.v);
+    const x = s.v; x.requestVideoFrameCallback(function see(_, m) { x.at = m.mediaTime; if (x.isConnected) x.requestVideoFrameCallback(see); });      // 屏幕上正显示的是哪一帧
+    s.v.onended = () => { if (j !== cur) return; if (S[j + 1]) { show(j + 1, 0); run(); } else { icon(); rest(); } status(); };
+    s.v.onerror = () => { if (j === cur && s.v && web && !web.live(film.ps)) { icon(); toast(T('This file has changed. Open it again to see the new version', '这个文件变了，重新打开一次就是新版'), 1); } else if (j === cur && s.v) { film.resume = performance.now() - lately < 500; film.sig = ''; icon(); toast(T('This file is being replaced or was moved. It will open again when it is ready', '这个文件正在被改写或移走了，等它好了会自己打开'), 1); } };
+  }
+}
+function show(i, t) {
+  if (i !== cur && S[cur].v) { v().pause(); v().classList.remove('on'); }
+  cur = i; ready(i); stage.style.setProperty('--ar', S[i].w / S[i].h); v().classList.add('on'); v().playbackRate = rate; v().ran = false; v().currentTime = clamp(t, 0, S[i].dur - .004);
+}
+function seek(g) {
+  g = clamp(g, 0, TOTAL - .005);
+  let i = S.findIndex(s => g < s.start + s.dur); if (i < 0) i = S.length - 1;
+  const was = playing(); show(i, g - S[i].start); if (was) run();
+}
+const run = () => { v().ran = true; v().playbackRate = rate; v().play().catch(() => {}); };
+function play() {
+  $('#big').hidden = true; edit = back = null; txt.value = ''; pop.hidden = true; mark(null); list();
+  if (!S[cur + 1] && v().ended) show(0, 0); run(); icon(); beat(v()); say.focus({ preventScroll: true });     // 放着也能直接打字，一打字片子就停
+}
+function pause() { v().pause(); icon(); rest(); }
+function icon() { document.body.classList.toggle('run', playing()); if (!playing()) lately = 0; $('#play').innerHTML = playing() ? ICON.pause : ICON.play; }
+const toggle = () => { if (playing()) pause(); else { keep(); play(); } };   // 在哪停就从哪接着放
+function beat(x) {                      // 放的时候量出这部片一秒几帧，逐帧看才准
+  if (rate !== 1) return; let last = 0, n = 0, min = 1; const f = (_, m) => { const d = m.mediaTime - last; last = m.mediaTime; if (n++ && d > .004) min = Math.min(min, d); if (n > 9 && min < .1) FPS = Math.round(1 / min); if (n < 60 && x.isConnected) x.requestVideoFrameCallback(f); }; x.requestVideoFrameCallback(f);
+}
+function step(d) {                      // 一帧一帧看：目录里有每一帧的准确时刻
+  const s = S[cur], x = s.ix, p = v(), t = p.ran && !p.seeking && p.at >= 0 ? p.at : p.currentTime; if (!x) return seek(s.start + (Math.floor(t * FPS + .01) + d + .5) / FPS);       // 刚放过的，以屏幕上那一帧为准
+  const T = x.at(t) + d; if (T < 0) { const y = S[cur - 1]; return y && seek(y.start + (y.ix ? y.ix.mid(y.ix.n - 1) : y.dur - .02)); } if (T >= x.n) return S[cur + 1] && seek(s.start + s.dur + .001); glide(s.start + x.mid(T)); land();
+}
+
+// ---- 拖动：让显卡直接解原片 ----
+// 播放器每跳一次都要从头找画面，拖起来跟不上鼠标。拖的时候改成自己把原片一帧帧送给显卡，画在播放器上面；松手后播放器停到同一帧，再把这层拿掉。不做副本，不写硬盘
+const MB = 1 << 20;
+async function index(src) {             // 读片子的目录：每一帧在文件哪里、第几秒、是不是关键帧。只认 mp4、mov，别的格式照旧用播放器跳
+  const part = web ? async (a, n) => { const [b, all] = await web.bytes(src, a, a + n); return [new DataView(b), all]; } : async (a, n) => { const out = new Uint8Array(n); let q = 0, all = 0; while (q < n) { const r = await fetch(src, { headers: { Range: `bytes=${a + q}-${a + n - 1}` } }); if (r.status !== 206) throw 0; const b = new Uint8Array(await r.arrayBuffer()); all = +r.headers.get('content-range').split('/')[1]; out.set(b, q); q += b.length; if (!b.length || a + q >= all) break; } return [new DataView(out.buffer, 0, q), all]; };
+  const tag = (d, p) => String.fromCharCode(...[0, 1, 2, 3].map(i => d.getUint8(p + i))), big = (d, p) => Number(d.getBigUint64(p));
+  const kids = (d, a, z) => { const L = []; while (a + 8 <= z) { let n = d.getUint32(a), h = 8; if (n === 1) { n = big(d, a + 8); h = 16; } if (!n) n = z - a; if (n < h) break; L.push({ t: tag(d, a + 4), a: a + h, z: Math.min(z, a + n) }); a += n; } return L; };
+  let p = 0, [d, size] = await part(0, 32); for (;;) { if (p) [d] = await part(p, 16); let n = d.getUint32(0); if (n === 1) n = big(d, 8); if (!n) n = size - p; if (tag(d, 4) === 'moov') { [d] = await part(p, n); break; } p += n; if (n < 8 || p + 16 > size) throw 0; }
+  const one = (b, t) => kids(d, b.a, b.z).find(x => x.t === t), u = (b, i) => d.getUint32(b.a + i), root = kids(d, 0, d.byteLength)[0], clock = b => u(b, d.getUint8(b.a) ? 20 : 12);
+  const trak = kids(d, root.a, root.z).find(x => x.t === 'trak' && tag(d, one(one(x, 'mdia'), 'hdlr').a + 8) === 'vide'), mdia = one(trak, 'mdia'), scale = clock(one(mdia, 'mdhd')), stbl = one(one(mdia, 'minf'), 'stbl'), T = Object.fromEntries(kids(d, stbl.a, stbl.z).map(b => [b.t, b]));
+  const tk = one(trak, 'tkhd'), mx = d.getUint8(tk.a) ? 52 : 40, flat = d.getInt32(tk.a + mx) === 65536 && d.getInt32(tk.a + mx + 16) === 65536;       // 手机竖拍那种带旋转的不直接解
+  const e = kids(d, T.stsd.a + 8, T.stsd.z)[0], w = d.getUint16(e.a + 24), h = d.getUint16(e.a + 26), c = kids(d, e.a + 78, e.z).find(x => x.t === 'avcC'), desc = c && new Uint8Array(d.buffer, d.byteOffset + c.a, c.z - c.a);
+  const n = u(T.stsz, 8), fix = u(T.stsz, 4), len = new Uint32Array(n), off = new Float64Array(n), pts = new Float64Array(n), key = new Uint8Array(n), gop = []; if (n < 2) throw 0;
+  for (let i = 0; i < n; i++) len[i] = fix || u(T.stsz, 12 + i * 4);
+  for (let k = 0, i = 0, t = 0; k < u(T.stts, 4); k++) for (let m = u(T.stts, 8 + k * 8), dt = u(T.stts, 12 + k * 8); m--; t += dt) pts[i++] = t;
+  if (T.ctts) for (let k = 0, i = 0; k < u(T.ctts, 4); k++) for (let m = u(T.ctts, 8 + k * 8), o = d.getInt32(T.ctts.a + 12 + k * 8); m--;) pts[i++] += o;
+  let shift = 0, delay = 0; const ed = one(trak, 'edts'), el = ed && one(ed, 'elst'); if (el) { const v = d.getUint8(el.a); for (let k = 0, q = el.a + 8; k < u(el, 4); k++, q += v ? 20 : 12) { const m = v ? Number(d.getBigInt64(q + 8)) : d.getInt32(q + 4); if (m >= 0) { shift = m; break; } delay += (v ? big(d, q) : d.getUint32(q)) / clock(one(root, 'mvhd')); } }
+  for (let i = 0; i < n; i++) pts[i] = (pts[i] - shift) / scale + delay;
+  if (T.stss) for (let k = 0; k < u(T.stss, 4); k++) key[u(T.stss, 8 + k * 4) - 1] = 1; else key.fill(1); for (let i = 0; i < n; i++) if (key[i]) gop.push(i); if (gop[0]) throw 0;
+  const co = T.co64 || T.stco, C = u(co, 4), sc = u(T.stsc, 4); for (let k = 0, s = 0; k < sc; k++) for (let c = u(T.stsc, 8 + k * 12) - 1, per = u(T.stsc, 12 + k * 12), to = k + 1 < sc ? u(T.stsc, 20 + k * 12) - 1 : C; c < to; c++) for (let j = 0, o = T.co64 ? big(d, co.a + 8 + c * 8) : u(co, 8 + c * 4); j < per && s < n; j++) { off[s] = o; o += len[s++]; }
+  const seq = Uint32Array.from({ length: n }, (_, i) => i).sort((a, b) => pts[a] - pts[b]), rank = new Uint32Array(n); seq.forEach((s, i) => { rank[s] = i; });
+  const find = (z, f) => { let a = 0; while (a < z) { const m = (a + z + 1) >> 1; if (f(m)) a = m; else z = m - 1; } return a; };
+  let cfg = null; if (desc && flat) for (const how of ['prefer-hardware', 'no-preference']) { const x = { codec: 'avc1.' + [1, 2, 3].map(i => desc[i].toString(16).padStart(2, '0')).join(''), description: desc.slice(), codedWidth: w, codedHeight: h, optimizeForLatency: true, hardwareAcceleration: how }; if ((await VideoDecoder.isConfigSupported(x)).supported) { cfg = x; break; } }       // 只直接解 H.264；H.265 硬解会对错帧，那些让播放器跳
+  return { src, size, cut: off[n - 1] + len[n - 1] > size, n, len, off, pts, key, gop, seq, rank, cfg, w, h, at: t => find(n - 1, m => pts[seq[m]] <= t + 1e-4), grp: i => find(gop.length - 1, m => gop[m] <= i), mid: p => (pts[seq[p]] + (p + 1 < n ? pts[seq[p + 1]] : pts[seq[p]] + .016)) / 2,
+    upto: p => { let z = 0; for (let k = 0; k < 6 && p >= k; k++) z = Math.max(z, seq[p - k]); return z; } };       // 要出第 p 张得送到哪一帧：有的片子后面的帧要先解
+}
+class Reel {
+  constructor(cv) { this.cv = cv; this.cx = cv.getContext('2d', { alpha: false }); this.N = 24; this.turn = 0; this.free = []; this.have = new Map(); this.clear(); }
+  clear() { try { this.dec?.close(); } catch {} this.turn++; this.on = false; this.poke(); for (const s of [...this.free, ...this.have.values()]) s.c.width = s.c.height = 1; Object.assign(this, { ix: null, dec: null, T: -1, shown: -1e9, dir: 1, v: 0, s: 1, have: new Map(), free: [], made: 0, blk: new Map(), wait: new Set(), next: -1, must: new Set(), lag: 5, live: false, fast: false, bad: false, since: 0, moved: 0, when: 0, last: 0 }); }
+  use(ix) {
+    if (this.ix === ix) return; this.clear(); this.ix = ix; const k = Math.min(1, 1440 / Math.max(ix.w, ix.h)); this.w = Math.round(ix.w * k); this.h = Math.round(ix.h * k); this.cap = clamp(33e6 / ix.w / ix.h, 3, 16);       // 显卡一次刷新能解几帧，先估一个，边用边量
+    const me = this.dec = new VideoDecoder({ output: f => { if (this.dec === me) this.got(f); else f.close(); }, error: () => { if (this.dec === me) { this.bad = true; this.poke(); } } }); me.configure(ix.cfg);
+  }
+  poke() { const f = this.go; this.go = null; f?.(); }
+  nap(ms) { return new Promise(k => { this.go = k; if (ms) setTimeout(k, ms); }); }
+  to(ix, t, live) {                     // 鼠标动一下就告诉它要看哪一刻；live 为假只是先备着，不画出来
+    clearTimeout(this.off); this.use(ix); const T = ix.at(t), now = performance.now(); if (live && !this.live) this.since = now;
+    this.v = this.T < 0 ? 0 : (this.v + (T - this.T) / clamp(now - this.when, 4, 100) * 16.7) / 2; if (T !== this.T) { if (this.T >= 0) this.dir = T > this.T ? 1 : -1; this.moved = now; }
+    const a = Math.abs(this.v); if (a > this.s * 2.2 || a < this.s * .9) this.s = clamp(2 ** Math.floor(Math.log2(Math.max(1, a * 1.05))), 1, 16);
+    this.when = now; this.T = T; this.live = live; if (!this.on) { this.on = true; this.loop(++this.turn); } this.poke();
+  }
+  stop() { this.on = this.live = false; this.poke(); clearTimeout(this.off); this.off = setTimeout(() => this.clear(), 8000); }      // 一会儿没再拖，显存还回去
+  best(p) { let b = -1, e = 1e9; for (const q of this.have.keys()) { const x = Math.abs(q - p); if (x < e) { e = x; b = q; } } return [b, e]; }
+  paint(o, p) { const k = Math.min(1, stage.clientWidth * devicePixelRatio / this.ix.w), W = Math.round(this.ix.w * k), H = Math.round(this.ix.h * k); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; } this.cx.drawImage(o, 0, 0, W, H); this.cv.hidden = false; this.shown = p; this.last = performance.now(); }
+  still(p) { const k = Math.min(1, stage.clientWidth * devicePixelRatio / p.videoWidth); this.cv.width = Math.round(p.videoWidth * k); this.cv.height = Math.round(p.videoHeight * k); this.cx.drawImage(p, 0, 0, this.cv.width, this.cv.height); }
+  draw() { if (!this.live || !this.on) return; const [b, e] = this.best(this.T); if (b >= 0 && e < Math.abs(this.shown - this.T)) this.paint(this.have.get(b).c, b); }       // 每次屏幕刷新：手头离要看的那一刻最近的一张
+  got(f) {
+    const p = f.timestamp, e = Math.abs(p - this.T), now = performance.now(), k = (p - this.T) * this.dir; this.wait.delete(p);
+    if (this.on && this.live && e < Math.abs(this.shown - this.T) && (e <= this.s || ((this.fast || now - this.since > 80) && now - this.last > 7))) this.paint(f, p);
+    if (this.on && !this.have.has(p) && (this.must.delete(p) || (!this.fast && k >= -2 * this.s && k <= this.s * (this.N - 4) && this.best(p)[1] >= this.s))) { const s = this.slot(); s.x.drawImage(f, 0, 0, this.w, this.h); this.have.set(p, s); }
+    f.close(); this.poke();
+  }
+  slot() {
+    if (this.free.length) return this.free.pop(); if (this.made < this.N) { this.made++; const c = new OffscreenCanvas(this.w, this.h); return { c, x: c.getContext('2d', { alpha: false }) }; }
+    let w = -1, e = -1; for (const p of this.have.keys()) { const k = (p - this.T) * this.dir, x = k < 0 ? -k * 4 : k; if (x > e) { e = x; w = p; } } const s = this.have.get(w); this.have.delete(w); return s;
+  }
+  // 文件按 1 MB 一块读，32 块内存轮着用
+  block(n) { let b = this.blk.get(n); if (b) { this.blk.delete(n); this.blk.set(n, b); return b; } let buf; if (this.blk.size >= 32) for (const [k, o] of this.blk) if (o.a) { this.blk.delete(k); buf = o.a.buffer; o.a = null; break; } b = this.pull(n, buf || new ArrayBuffer(MB)); b.then(a => { b.a = a; }, () => { this.blk.delete(n); this.bad = true; this.poke(); }); this.blk.set(n, b); return b; }
+  async pull(n, buf) { const z = Math.min(this.ix.size, (n + 1) * MB); if (web) return new Uint8Array((await web.bytes(this.ix.src, n * MB, z))[0]); const len = z - n * MB, r = await fetch(this.ix.src, { headers: { Range: `bytes=${n * MB}-${z - 1}` } }); if (r.status !== 206) throw 0; const rd = r.body.getReader({ mode: 'byob' }); let q = 0; while (q < len) { const { value, done } = await rd.read(new Uint8Array(buf, q, len - q)); if (value) buf = value.buffer; if (done) throw 0; q += value.byteLength; } return new Uint8Array(buf, 0, len); }
+  async feed(i, me) {
+    const { ix } = this, o = ix.off[i], z = o + ix.len[i], a = Math.floor(o / MB), c = Math.floor((z - 1) / MB), P = []; let b;
+    for (let n = a; n <= c; n++) { while (!(b = this.block(n)).a) { await b.catch(() => {}); if (this.turn !== me || this.bad) return; } P.push(b.a); }
+    if (!this.fast) for (const n of this.dir > 0 ? [c + 1, c + 2] : [Math.floor(ix.off[ix.gop[Math.max(0, ix.grp(i) - 1)]] / MB)]) if (n * MB < ix.size && !this.blk.has(n)) this.block(n);       // 顺着拖的方向提前读
+    let d = P[0].subarray(o - a * MB, z - a * MB); if (P.length > 1) { d = new Uint8Array(z - o); let q = 0; P.forEach((x, k) => { const s = x.subarray(k ? 0 : o - a * MB, k === P.length - 1 ? z - c * MB : MB); d.set(s, q); q += s.length; }); }
+    if (ix.key[i] && !this.start(d)) { ix.cfg = null; this.bad = true; return; }
+    if (this.dec?.state !== 'configured') { this.bad = true; return; } this.wait.add(ix.rank[i]); this.dec.decode(new EncodedVideoChunk({ type: ix.key[i] ? 'key' : 'delta', timestamp: ix.rank[i], data: d })); this.next = i + 1;
+  }
+  start(d) { const L = (this.ix.cfg.description[4] & 3) + 1; for (let p = 0; p + L < d.length;) { let n = 0; for (let k = 0; k < L; k++) n = n * 256 + d[p + k]; const t = d[p + L] & 31; if (t === 5) return true; if (t === 1) return false; p += L + n; } return false; }       // 有的片子标着关键帧，其实还要用到前面的画面
+  async flush(me) { await this.dec.flush().catch(() => {}); if (this.turn === me) { this.next = -1; this.wait.clear(); this.must.clear(); } }
+  async loop(me) {
+    const { ix, N } = this, G = ix.gop, n = ix.n, up = () => this.on && this.turn === me && !this.bad;
+    while (up()) {
+      const T = this.T, still = performance.now() - this.moved > (this.live ? 70 : 30); if (!still && !this.live) { await this.nap(12); continue; } if (still) { this.v = 0; this.s = 1; } this.fast = !still && Math.abs(this.v) > this.cap * (this.fast ? .6 : .8);
+      if (this.fast && this.dir < 0) {  // 往回快拖：每组只解开头那张和它后面赶得及的一张，提前备好前面几组
+        const g0 = ix.grp(ix.seq[T]), L = (G[g0 + 1] ?? n) - G[g0], far = clamp(Math.floor(this.cap * .6 * L / -this.v) - 4, 0, L - 1); let g = g0; while (g > g0 - 4 && g >= 0 && (this.have.has(ix.rank[G[g]]) || this.wait.has(ix.rank[G[g]]))) g--;
+        if (g <= g0 - 4 || g < 0) { if (this.wait.size && !this.dec.decodeQueueSize) await this.flush(me); else await this.nap(6); continue; }
+        const a = G[g]; for (const i of [a, a + far]) if (i < n) this.must.add(ix.rank[i]);
+        for (let i = a; i <= a + far && i < n && up(); i++) { await this.feed(i, me); while (up() && this.dec.decodeQueueSize > 8) await this.nap(6); if (this.T < ix.rank[a] && i > a) break; } continue;
+      }
+      if (this.fast) {                  // 拖得比显卡解得快：每到一组就从关键帧往前赶，赶到哪帧给哪帧
+        const i = ix.seq[clamp(Math.round(T + this.v), 0, n - 1)], g = ix.grp(i), a = G[g]; if (!(this.next > a && this.next <= (G[g + 1] ?? n))) await this.feed(a, me); else if (this.next <= i + this.lag && this.next < n) await this.feed(this.next, me); else { await this.nap(6); continue; }
+        while (up() && this.dec.decodeQueueSize > 2) await this.nap(6); continue;
+      }
+      const s = this.s, fwd = this.dir > 0, ok = p => p < 0 || p >= n || this.best(p)[1] <= s >> 1; let M = -1, k = 0;
+      if (still && this.shown !== T && !this.have.has(T)) M = T; else { while (k < N - 6 && ok(T + this.dir * k * s)) k++; const m = clamp(T + this.dir * k * s, 0, n - 1), i = ix.seq[m], run = (i - G[ix.grp(i)]) / this.cap + 4; if (k < (fwd || still ? N - 6 : Math.min(N - 8, Math.max(8, Math.abs(this.v) * run / s)))) M = T + this.dir * k * s; }
+      if (M < 0) { await this.nap(still ? 0 : 40); continue; }
+      const want = ix.seq[M], a = G[ix.grp(want)], due = this.wait.has(M); if (due && (this.next < 0 || this.next >= n)) { await this.flush(me); continue; }
+      // 往前拖就一路解下去，直到前面备够；往回拖就从关键帧解到要的那张，路过的顺手留下
+      this.must.add(M); const from = this.next > a && (this.next <= want || due) ? this.next : a, end = ix.upto(M), t0 = performance.now(); let c = 0;
+      for (let i = from; i < n && up() && i <= (fwd ? ix.upto(Math.min(n - 1, this.T + this.s * (N - 6))) + this.lag : end); i++) {
+        await this.feed(i, me); c++; while (up() && this.dec.decodeQueueSize > 8) await this.nap(8);
+        if (c % 4 === 0 && (Math.abs(this.v) > this.cap || (this.T - T) * (fwd ? 1 : -1) < -s * 2 || (fwd ? G[ix.grp(ix.seq[this.T])] > i : this.T < ix.rank[a]))) break;
+      }
+      if (!up()) break; if (!fwd || this.next >= n) await this.flush(me); if (c > 24) this.cap = this.cap * .7 + clamp(c / (performance.now() - t0) * 16.7, 2, 30) * .3;
+      if (!c && fwd) { await this.nap(8); if (!this.dec.decodeQueueSize && this.wait.has(M)) this.lag = Math.min(24, this.lag + 3); }
+    }
+    if (this.turn === me) this.on = false;
+  }
+}
+const cover = $('#cover'), reel = new Reel(cover); let ghost = null, landing = 0;       // ghost：正拖到哪里，这时播放器还没动
+async function prep(f) { for (const s of [...S]) { if (film !== f) return; try { s.ix = await index(s.src); } catch { s.ix = null; } if (s.ix?.cut && film === f) toast(T('This file is incomplete, so the end will not play. The finished one will load by itself', '这个文件没写完整，后面放不了；写完会自己换成新的'), 1); } }
+function glide(g) {
+  g = clamp(g, 0, TOTAL - .005); let i = S.findIndex(s => g < s.start + s.dur); if (i < 0) i = S.length - 1; const s = S[i], x = s.ix;
+  if (reel.bad && reel.ix) { const o = S.find(s => s.ix === reel.ix); if (o && (o.no = (o.no || 0) + 1) > 2) o.ix.cfg = null; reel.clear(); return glide(g); }        // 显卡驱动重启之类的，换一个接着来；三次都不行才退回播放器
+  if (!x?.cfg) { ghost = null; landing++; cover.hidden = true; return seek(g); }        // 读不懂目录的片子，照旧让播放器跳
+  const t = Math.min(g - s.start, s.dur - .004), was = ghost ? ghost.i : cur; landing++; reel.use(x); if (cover.hidden) reel.shown = i === cur ? x.at(v().currentTime) : -1e9;
+  ghost = { i, t }; if (i !== was) { stage.style.setProperty('--ar', s.w / s.h); status(); } reel.to(x, t, true);
+}
+function land() {                       // 松手：播放器停到同一帧，换好之前先让这层盖着
+  if (!ghost) return; const { i, t } = ghost, s = S[i], x = s.ix, T = x.at(t), at = x.pts[x.seq[T]], my = ++landing; ghost = null; show(i, x.mid(T)); const p = v(); let far = false;
+  const off = () => { if (my !== landing) return; landing++; cover.hidden = true; reel.stop(); if (far && S.includes(s)) s.ix = null; else if (reel.shown === T) s.no = 0; };         // 两边对不上就不再用它
+  p.requestVideoFrameCallback(function see(_, m) { if (my !== landing) return; far = p.paused && Math.abs(m.mediaTime - at) > .004; if (far) p.requestVideoFrameCallback(see); else requestAnimationFrame(off); });
+  (function wait() { if (my !== landing) return; if (p.seeking || p.readyState < 2) setTimeout(wait, 60); else setTimeout(off, 200); })();
+}
+
+// ---- 提意见：指得出位置的点画面，指不出的在右下角说 ----
+const order = () => notes.sort((a, b) => a.seg - b.seg || a.t - b.t);
+function rest() { edit = null; txt.value = ''; pop.hidden = true; mark(null); list(); say.focus({ preventScroll: true }); }   // 停住时光标就在右下角
+function open(r, note) {
+  v().pause(); icon();
+  edit = { id: note ? note.id : null, r, raw: note ? note.text : null }; txt.value = note ? note.text : say.value.trim();   // 先打了字再点画面，字跟着过去
+  if (!note) { say.value = ''; grow(); }
+  pop.hidden = false; mark(r); place(r); txt.focus({ preventScroll: true }); txt.setSelectionRange(txt.value.length, txt.value.length); list();
+}
+function mark(r) {
+  const area = r && r.w > 0; pin.hidden = !r || area; box.hidden = !area;
+  if (!r) return;
+  Object.assign((area ? box : pin).style, { left: r.x * 100 + '%', top: r.y * 100 + '%' });
+  if (area) Object.assign(box.style, { width: r.w * 100 + '%', height: r.h * 100 + '%' });
+}
+function place(r) {
+  const W = stage.clientWidth, H = stage.clientHeight, w = pop.offsetWidth, h = pop.offsetHeight;
+  let x = (W - w) / 2, y = 24;
+  if (r) {
+    const g = r.w ? 14 : 44, L = r.x * W, T = r.y * H, R = L + (r.w || 0) * W, B = T + (r.h || 0) * H, cx = clamp((L + R) / 2 - w / 2, 8, W - w - 8), cy = clamp((T + B) / 2 - h / 2, 8, H - h - 8);
+    [x, y] = [[cx, B + g], [cx, T - h - g], [R + g, cy], [L - w - g, cy]].find(([a, b]) => a >= 8 && a + w <= W - 8 && b >= 8 && b + h <= H - 8) || [cx, H - h - 12];
+  }
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+}
+function snap(r) {                      // 截图带上标记，给列表看，也给 AI 看
+  const s = S[cur], k = (leaving ? 480 : 960) / Math.max(s.w, s.h), W = Math.round(s.w * k), H = Math.round(s.h * k), c = el('canvas', { width: W, height: H }), g = c.getContext('2d'); g.drawImage(cover.hidden ? v() : cover, 0, 0, W, H);
+  if (r) for (const [c, w] of [['#fff', 9], ['#ff9f0a', 5]]) { const u = Math.max(W, H) / 960; g.strokeStyle = c; g.lineWidth = w * u; g.beginPath(); if (r.w > 0) g.rect(r.x * W, r.y * H, r.w * W, r.h * H); else g.arc(r.x * W, r.y * H, 34 * u, 0, 7); g.stroke(); }
+  return c.toDataURL('image/jpeg', leaving ? .6 : .8);
+}
+let fresh = [], gone = [], cut = 0, redo = 0;
+const drift = n => { const d = n.dur ? S[n.seg].dur - n.dur : 0; return Math.abs(d) > .3 ? d : 0; }, longer = d => { const k = Math.max(1, Math.round(Math.abs(d))); return T(`the film is now ${k} s ${d < 0 ? 'shorter' : 'longer'}`, `片子${d < 0 ? '短' : '长'}了 ${k} 秒`); };       // 说完以后片子剪短或变长了，时间只能算个大概
+const put1 = n => { const { pic, seg, k, was, ...x } = n; if (was !== undefined) x.t = was; put('note', x); };
+function add(text, r) {
+  const f = film.files[cur], n = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), f: f.name, ver: f.ver, seg: cur, t: v().currentTime, dur: S[cur].dur, r, text, pic: '' };
+  try { n.pic = snap(r); } catch {} notes.push(n); fresh = [n.id, performance.now()]; put1(n); if (n.pic) put('pic?n=' + n.id, n.pic);      // 截不了图也先把话存下
+}
+function keepPop() {                   // 打了字就一定存下来，不管接着点了哪里
+  if (!edit) return;
+  const text = txt.value.trim(), old = notes.find(n => n.id === edit.id);
+  if (old) { if (!text) { drop(old); gone.push(old); toast(T(`Deleted. ${UNDO} brings it back`, `删掉了，按 ${UNDO} 找回`)); } else if (text !== old.text) { old.text = text; old.sent = 0; old.at = Date.now(); put1(old); } } else if (text) add(text, edit.r);
+  edit = null; txt.value = ''; pop.hidden = true; mark(null);
+}
+const drop = n => { notes = notes.filter(m => m !== n); put('drop?n=' + n.id, ''); };
+function keep() {
+  if (ghost) land(); keepPop(); if (say.value.trim()) add(say.value.trim(), null); say.value = ''; grow();
+  order(); save(); render();
+}
+function goBack() { const b = back; back = null; if (b) seek(b.g); if (b && b.play) play(); else rest(); }
+function send() {
+  const had = txt.value.trim() || say.value.trim(), old = edit && edit.id; keep();
+  if (old) return goBack();            // 改完旧意见，回到刚才看到的地方
+  if (had) { spot = { g: now(), at: performance.now() }; v().currentTime = Math.max(0, v().currentTime - 1); }
+  play();
+}
+pop.onsubmit = ask.onsubmit = e => { e.preventDefault(); send(); };
+const grow = () => ask.classList.toggle('on', !!say.value);
+let spot = null;                         // 刚说完又接着打字：还是说刚才那一刻
+const hold = () => { $('#big').hidden = true; if (playing()) { v().pause(); if (spot && performance.now() - spot.at < 2500 && now() < spot.g) seek(spot.g); icon(); } if (edit) edit.raw = null; }, blank = /^[ 　]$/;       // 有的输入法会把空格当字打进来，单独一个空格还是当播放键
+txt.addEventListener('input', () => { if (edit && blank.test(edit.raw == null ? txt.value : txt.value.slice(edit.raw.length))) { txt.value = edit.raw || ''; return toggle(); } hold(); place(edit && edit.r); });
+say.addEventListener('input', () => { if (blank.test(say.value)) { say.value = ''; return toggle(); } hold(); grow(); });
+for (const b of [txt, say]) b.addEventListener('compositionstart', hold); txt.addEventListener('pointerdown', () => { if (edit) edit.raw = null; });
+ask.addEventListener('pointerdown', () => { if (playing()) { v().pause(); icon(); } if (edit) { keepPop(); back = null; order(); save(); render(); } });
+
+let from = null, again = false;
+const at = e => { const b = stage.getBoundingClientRect(); return [clamp((e.clientX - b.left) / b.width, 0, 1), clamp((e.clientY - b.top) / b.height, 0, 1)]; };
+hit.onpointerdown = e => {
+  if (e.button) return; e.preventDefault(); from = at(e);
+  const o = edit && !edit.id && edit.r; again = !!o && !o.w && !txt.value.trim() && Math.hypot((o.x - from[0]) * stage.clientWidth, (o.y - from[1]) * stage.clientHeight) < 40;
+  v().pause(); icon(); back = null; if (edit && !again) { keepPop(); order(); save(); render(); }
+  hit.setPointerCapture(e.pointerId); if (!again) { mark({ x: from[0], y: from[1] }); pop.hidden = true; }
+};
+const rect = e => { const [x, y] = at(e), w = Math.abs(x - from[0]), h = Math.abs(y - from[1]); return w * stage.clientWidth > 8 && h * stage.clientHeight > 8 ? { x: Math.min(x, from[0]), y: Math.min(y, from[1]), w, h } : { x: from[0], y: from[1] }; };
+hit.onpointermove = e => { wake(); if (from) mark(rect(e)); };
+hit.onpointercancel = () => { from = null; rest(); };
+hit.onpointerup = e => { if (!from) return; const r = rect(e); from = null; if (again && !r.w) play(); else open(r); };
+let nap; function wake() { stage.classList.remove('idle'); clearTimeout(nap); nap = setTimeout(() => { if (playing()) stage.classList.add('idle'); }, 1500); }
+
+// ---- 键盘 ----
+addEventListener('mousedown', e => { if (!e.target.closest('textarea')) e.preventDefault(); });      // 点哪里都不丢光标，随时能直接打字
+addEventListener('keydown', e => {
+  if (film && document.activeElement === document.body && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== 'Tab') home();
+  if (!rates.hidden) { rates.hidden = true; if (e.key === 'Escape') return e.preventDefault(); }      // 倍速开着就打字：收起来，字照样进去
+  if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'z' || e.code === 'KeyZ' && !/^[a-z]$/i.test(e.key)) && gone.length && !say.value && !edit) { e.preventDefault(); const L = [gone.pop()].flat(); notes.push(...L); fresh = [L[0].id, performance.now()]; L.forEach(put1); order(); render(); return toast(T('Restored', '找回来了')); }
+  if (e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'F11') { e.preventDefault(); return wide(); }
+  if (e.key === 'Escape' && full && !edit && !say.value) { e.preventDefault(); return wide(); }
+  if (!film) return;
+  const at = document.activeElement, box = at === txt || at === say, typing = box && at.value !== '';
+  if (e.key === 'Enter' && !e.shiftKey && box) { e.preventDefault(); send(); return; }
+  if (e.key === 'Escape' && (edit || typing)) { e.preventDefault(); const old = edit && edit.id; say.value = ''; grow(); if (old) goBack(); else rest(); return; }
+  if (typing && !(e.code === 'Space' && at === txt && edit && edit.raw === txt.value)) return;      // 点开旧意见还没动过字，空格仍是播放
+  if (e.code === 'Space') { e.preventDefault(); toggle(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); $('#big').hidden = true; const d = e.key === 'ArrowLeft' ? -1 : 1; if (playing()) seek(now() + d * 3); else if (e.shiftKey) seek(now() + d); else step(d); }
+});
+
+// ---- 时间轴 ----
+const tl = $('#tl'); let drag = false, resume = false, tap = null;       // tap：按在小旗上了，没移动才算点它
+const scrub = e => { const b = tl.getBoundingClientRect(); glide((e.clientX - b.left) / b.width * TOTAL); };
+tl.onpointerdown = e => { if (e.button) return; e.preventDefault(); tl.setPointerCapture(e.pointerId); const f = e.target.closest('.flag'); if (f) tap = { id: f.dataset.id, x: e.clientX }; else grip(e); };
+const grip = e => { tap = null; keep(); back = null; resume = playing(); v().pause(); $('#big').hidden = true; drag = true; scrub(e); };
+const ahead = g => { if (playing() || ghost || !cover.hidden) return; const s = S.find(s => g < s.start + s.dur); if (s?.ix?.cfg && !reel.bad) reel.to(s.ix, Math.min(g - s.start, s.dur - .004), false); };       // 还没按下，先备好鼠标指着的那一刻，一按就有
+tl.onpointermove = e => { if (tap && Math.abs(e.clientX - tap.x) > 4) grip(e); else if (drag) scrub(e); const b = tl.getBoundingClientRect(), x = clamp(e.clientX - b.left, 0, b.width); if (!drag) ahead(x / b.width * TOTAL); $('#tip').hidden = false; $('#tip').textContent = fmt(x / b.width * TOTAL); $('#tip').style.left = clamp(x, 20, b.width - 20) + 'px'; };
+tl.onpointerleave = () => { $('#tip').hidden = true; if (!drag && !reel.live) reel.stop(); };
+tl.onpointerup = tl.onlostpointercapture = e => { const f = tap; tap = null; if (f && e.type === 'pointerup') { const held = back; keep(); back = held; return pick(f.id); } if (!drag) return; drag = false; land(); if (resume) play(); else pause(); };
+
+// ---- 意见列表 ----
+function pick(id) {
+  const n = notes.find(n => n.id === id); if (!n) return;
+  if (n.old) { back = null; keep(); if (!n.saw) { n.saw = n.done = 1; put1(n); } $('#big').hidden = true; fresh = [n.id, performance.now()]; seek(S[n.seg].start + Math.max(0, n.t - 2 + Math.min(0, drift(n)))); return play(); }   // 上一版说过的，从前两秒放给他核对
+  const b = back || { g: now(), play: playing() }; $('#big').hidden = true; keep(); if (!notes.includes(n)) return home(); back = b; show(n.seg, n.t); open(n.r, n);
+}
+function list() {
+  let k = 0; notes.forEach(n => n.k = n.old ? 0 : ++k); $('#empty').hidden = notes.length > 0;
+  $('#list').replaceChildren(...notes.map(n => {
+    const li = el('li', { className: (edit && edit.id === n.id ? 'on ' : '') + (n.old ? 'old ' : '') + (n.id === fresh[0] && performance.now() - fresh[1] < 1200 ? 'new' : '') }), p = el('p'), i = el('i'), x = el('button', { textContent: T('Delete', '删掉') });
+    i.style.backgroundImage = `url("${n.pic}")`; p.append(el('small', { textContent: (n.k ? n.k + '　' : '') + fmt(S[n.seg].start + n.t) }), n.text);
+    x.onclick = e => { e.stopPropagation(); if (performance.now() - cut < 500) return; cut = performance.now(); const mine = edit && edit.id === n.id; drop(n); gone.push(n); toast(T(`Deleted. ${UNDO} brings it back`, `删掉了，按 ${UNDO} 找回`)); if (mine) { edit = null; goBack(); } render(); };
+    li.append(i, p, x); if (n.old) li.append(el('em', { textContent: T((n.no ? `Was note ${n.no}, ` : 'From the last version, ') + (n.saw ? 'checked' : 'click to check') + (drift(n) ? `. ${longer(drift(n)).replace('the', 'The')}, so it is around here` : ''), (n.no ? `上次第 ${n.no} 条，` : '上一版说过的，') + (n.saw ? '看过了' : '点开核对') + (drift(n) ? `。${longer(drift(n))}，在这附近` : '')) })); if (n.old) { const b = el('button', { className: 're', textContent: T('Still wrong', '还要改') }); b.onclick = e => { e.stopPropagation(); redo = performance.now(); Object.assign(n, { old: 0, sent: 0, done: 0, saw: 0, no: 0, again: 1 }); put1(n); fresh = [n.id, redo]; order(); render(); toast(T('Back on the list for the AI', '放回去了，让 AI 再改')); }; li.append(b); } li.onclick = () => performance.now() - redo < 500 || pick(n.id); return li;
+  }));
+  const on = $('#list li.on') || $('#list li.new'); if (on) on.scrollIntoView({ block: 'nearest' });
+}
+function render() { list(); flags(); status(); tell(); }
+function flags() {
+  document.querySelectorAll('.flag').forEach(f => f.remove()); if (!film) return;
+  const W = tl.clientWidth, name = g => g.a === g.to ? '' + g.a : g.a + '–' + g.to, wide = g => 14 + 8 * name(g).length;
+  const all = notes.map(n => ({ x: (S[n.seg].start + n.t) / TOTAL * W, id: n.id, a: n.k, to: n.k })), G = all.filter(g => g.a);
+  for (let i = 1; i < G.length;) if (G[i].x - G[i - 1].x < (wide(G[i - 1]) + wide(G[i])) / 2) { G[i - 1].to = G[i].to; G.splice(i, 1); i = Math.max(1, i - 1); } else i++;
+  [...all.filter(g => !g.a), ...G].forEach(g => { const f = el('div', { className: g.a ? 'flag' : 'flag old' }); f.dataset.id = g.id; f.style.left = g.x / W * 100 + '%'; f.append(el('b', { textContent: g.a ? name(g) : '' })); $('#track').append(f); });
+}
+function status() {
+  S.forEach((s, i) => { s.done = s.done || s.seen.reduce((a, b) => a + b, 0) / s.seen.length > .9; s.box.className = 'seg' + (i === (ghost ? ghost.i : cur) ? ' cur' : '') + (s.done ? ' ok' : ''); });
+  $('#go').classList.toggle('has', notes.some(n => !n.old && !n.sent));     // 蓝色：有话还没交出去
+}
+
+// ---- 交给 AI ----
+// 右上角两个按钮：复制是一段话，配截图；导出是一个 MD 文件，不带截图，位置全靠时间和坐标说清。能读文件的 AI 不用按，看下面的 tell
+async function round(shots) {           // 停下、存好，要截图的编好号，再把两种写法都备好
+  if (!film) return toast(T('Open a film first', '先打开一部片子'));
+  keep(); if (playing()) pause();
+  const id = film.id, L = notes.filter(n => !n.old); if (!L.length) return toast(notes.length ? T('All of these are from the last version. Nothing new yet', '这些都是上一版的，还没有新的') : T('No notes yet', '目前无修改建议'));
+  if (!web) await flush(); const dir = shots && !web ? await api('copy?id=' + enc(id), L.map(n => n.id)).then(r => r.dir, () => '') : '';
+  return { id, dir, ...pen(L, dir), done: () => { L.forEach((n, i) => { n.sent = 1; n.no = i + 1; }); notes.forEach(n => { if (n.old) n.done = 1; }); put('sent', L.map(n => n.id)); status(); } };
+}
+function pen(L, dir, live) {            // live：给 AI 随时来读的那份，都是还要改的，不分发没发过
+  const many = S.length > 1, some = !live && L.some(n => !n.sent), again = T('said on the last version, still not right', '上一版就说过，还没改好'), size = n => `${S[n.seg].w}×${S[n.seg].h}`, spots = L.filter(n => n.r), same = new Set(spots.map(size)).size < 2;
+  const xy = (n, x, y) => `(${Math.round(x * S[n.seg].w)}, ${Math.round(y * S[n.seg].h)})`, a = n => xy(n, n.r.x, n.r.y), z = n => xy(n, n.r.x + n.r.w, n.r.y + n.r.h), of = n => same ? '' : T(`, this part is ${size(n)}`, `，这段画面是 ${size(n)}`), clock = t => Math.floor(t / 60) + ':' + two(Math.floor(t % 60)) + '.' + two(Math.floor(t * 100 % 100));
+  const file = web ? film.files.map(f => f.name).join(', ') : many ? film.files[0].path.replace(/[^\\/]+$/, '') : film.files[0].path, late = n => T(`Said about the previous version; ${longer(drift(n))}, so ${dir ? 'trust the screenshot, not the time' : 'the time is only roughly right'}`, `说这条时看的是上一版，后来${longer(drift(n))}，时间${dir ? '不准，以截图为准' : '只是大概'}`);
+  const rules = [...(spots.length ? [same ? T(`Coordinates are for a ${size(spots[0])} picture, (0, 0) is the top left corner`, `坐标按 ${size(spots[0])} 的画面算，左上角是 (0, 0)`) : T('Coordinates: (0, 0) is the top left corner', '坐标的左上角是 (0, 0)')] : []), ...(spots.length < L.length ? [T('Notes without a mark are about that moment or the few seconds before it. If a note talks about the whole part or film, it means all of it', '没标位置的，问题在这个时间或往前几秒；说到整段、全片的，指的是整部')] : []), ...(many ? [T('Times count from the start of each part', '时间都从那一段的开头算')] : []), ...(web ? [T('I used the web version, which only knows the file name, not the folder. If you cannot find the file, ask me', '我用的是网页版，只知道文件名，不知道在哪个文件夹，找不到就问我')] : []), web && !web.live(film.ps) ? T('When done, overwrite the original file and keep its name', '改完覆盖原文件，文件名不变') : T('When done, overwrite the original file and keep its name. My window loads the new version by itself', '改完覆盖原文件，文件名不变，我这边会自己换成新的')];
+  const text = [T(`Revision notes: ${L.length}`, `修改意见，共 ${L.length} 条`), T('File: ', '文件：') + file, '',
+    ...L.flatMap((n, i) => [`${i + 1}. ${many ? T(`Part ${n.seg + 1} ${n.f}  `, `第 ${n.seg + 1} 段 ${n.f} `) : ''}${clock(n.t)}${T('  ', '　')}${n.text.replace(/\n/g, '\n   ')}${n.again ? T(` (${again})`, `（${again}）`) : ''}${n.sent && some ? T(' (sent before)', '（上次发过）') : ''}`, ...(drift(n) ? ['   ' + late(n)] : []), ...(n.r ? [`   ${T('Marked at', '标在')} ${a(n)}${n.r.w ? T(' to ', ' 到 ') + z(n) : ''}${of(n)}`] : [])]), '',
+    ...(dir ? [T('Screenshots: ', '截图：') + dir, T('1.jpg belongs to note 1. The orange mark shows the spot I mean', '1.jpg 就是第 1 条，橙色圈出来的是我说的地方')] : []), ...rules].join('\n');
+  const li = (en, cn, x) => `- ${T(en + ': ', cn + '：')}${x}`, code = x => '`' + x + '`';
+  const md = when => [T('# Revision notes: ', '# 修改意见：') + film.name, '',
+    many && !web ? li('Folder of the film', '片子所在的文件夹', code(file)) : li('Video file', '视频文件', code(file)), li('Notes', '意见', T(`${L.length}`, `${L.length} 条`)), li(live ? 'Updated' : 'Exported', live ? '更新时间' : '导出时间', when), '',
+    T('## How to read and deliver', '## 怎么看、怎么交'), '', ...[...(spots.length ? [T('To see what I mean, take the frame at that time from the video and look at the position', '想看我指的是哪里：从视频里截出那个时间的画面，对着坐标看')] : []), ...rules].map(x => '- ' + x), '',
+    T('## Notes', '## 意见'), '',
+    ...L.flatMap((n, i) => [`### ${i + 1}. ${many ? T(`Part ${n.seg + 1}, `, `第 ${n.seg + 1} 段 `) : ''}${clock(n.t)}`, '', ...n.text.split('\n').map(x => ('> ' + x).trimEnd()), '',
+      ...(many ? [li('File', '文件', code(film.files[n.seg].path))] : []), li('Time', '时间', T(`${clock(n.t)} (${(Math.floor(n.t * 100) / 100).toFixed(2)} s)`, `${clock(n.t)}（${(Math.floor(n.t * 100) / 100).toFixed(2)} 秒）`)), li('Position', '位置', !n.r ? T('not marked', '没标') : (n.r.w ? T(`box, top left ${a(n)}, bottom right ${z(n)}`, `框，左上角 ${a(n)}，右下角 ${z(n)}`) : T('point ', '点 ') + a(n)) + of(n)), ...(drift(n) ? [li('Careful', '注意', late(n))] : []), ...(n.again ? [li('Status', '状态', again)] : []), ...(n.sent && some ? [li('Status', '状态', T('sent before', '上次发过'))] : []), ''])].join('\n');
+  return { text, md };
+}
+const stamp = () => { const d = new Date(); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`; };
+// 意见一动，给 AI 的 latest-notes.txt 就跟着换，不用按按钮。屏幕上是哪部片子，里面就是哪部的；没有要改的，文件就没有。
+// 和存意见分开排队：这一份写不进去，不挡着存意见，过两秒再写
+const out = new Map(); let told = '', busy2 = null;
+function tell() {
+  if (!film || web) return; const L = notes.filter(n => !n.old), md = L.length ? pen(L, '', 1).md : () => '', k = film.id + '|' + md(''); if (k === told) return;
+  told = k; out.delete(film.id); out.set(film.id, md(stamp())); if (!leaving) post();
+}
+const post = () => busy2 || (out.size ? busy2 = (async () => { while (out.size) { const [id, s] = out.entries().next().value; await api('live?id=' + enc(id), s); if (out.get(id) === s) out.delete(id); } })().catch(() => {}).finally(() => { busy2 = null; }) : Promise.resolve());
+async function copy() {
+  const o = await round(true); if (!o) return; if (!await clip(o.text)) return toast(T('Not copied. Click again', '没复制上，再点一次'));
+  o.done(); if (o.dir) await api(`brief?id=${enc(o.id)}&d=${enc(o.dir.split(/[\\/]/).pop())}`, o.text).catch(() => {}); toast(T('Copied', '复制成功'));
+}
+async function save1() {                // 导出也算交出去了，和复制一样：换了新版，这些就变灰等他核对
+  const o = await round(); if (!o) return; try { await api('md?id=' + enc(o.id), o.md(stamp())); } catch (e) { return toast(e.message === DOWN ? DOWN : T('Not exported. Click again', '没导出成功，再点一次')); }
+  o.done(); toast(web ? T('Exported to your downloads folder. Give the MD file to your AI', '导出到「下载」文件夹了，把这个 MD 文件交给 AI') : T('Exported. Give the MD file to your AI', '导出好了，把这个 MD 文件交给 AI'));
+}
+async function clip(s) {
+  try { await navigator.clipboard.writeText(s); return true; } catch {}
+  const a = el('textarea', { value: s }); a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok;
+}
+$('#go').onclick = () => { copy(); if (film) home(); }; $('#md').onclick = () => { save1(); if (film) home(); };
+
+// ---- 一键清空：点两次才算，三秒不点就当没点过。清错了按一次 Ctrl+Z 全找回来 ----
+let sure = 0, shh; const calm = () => { clearTimeout(sure); sure = 0; $('#clr').classList.remove('sure'); };
+$('#clr').onclick = () => {
+  const b = $('#clr'), t = $('#nil'); if (film) keep();
+  if (!notes.length) { calm(); t.textContent = T('No notes yet', '目前无修改建议'); t.style.right = b.parentElement.clientWidth - b.offsetLeft - b.offsetWidth + 'px'; t.classList.add('on'); clearTimeout(shh); shh = setTimeout(() => t.classList.remove('on'), 1000); }
+  else if (!sure) { b.classList.add('sure'); sure = setTimeout(calm, 3000); }
+  else { calm(); const L = notes; notes = []; back = null; for (const n of L) put('drop?n=' + n.id, ''); gone.push(L); render(); toast(T(`All cleared. ${UNDO} brings them back`, `都清空了，按 ${UNDO} 找回`)); }
+  if (film) home();
+};
+
+// ---- 左上角：打开片子 ----
+const part = i => `<span>${T('Part ', '第 ')}</span>${i + 1}<span>${T('', ' 段')}</span>`;
+// 点一下就是系统的选文件窗口，不记打开过哪些
+const choose = () => { if (playing()) pause(); if (shell) shell('pick'); else api('pick', []).then(L => { if (L.length) take(L); }, e => toast(e.message === DOWN ? DOWN : T('The file window did not open. Click again', '选文件的窗口没打开，再点一次'))); };
+$('#open').onclick = $('#start').onclick = choose;
+const take = L => { if (L.length > 1) L = L.filter(p => /\.(mp4|m4v|mov|webm|mkv)$/i.test(p)).sort(new Intl.Collator('zh', { numeric: true }).compare); if (!L.length) return toast(T('Only videos can be opened', '只能打开视频')); load(L.map(p => 'p=' + enc(p)).join('&')); };
+for (const n of ['dragover', 'drop']) addEventListener(n, e => e.preventDefault());
+
+async function probe(src) {
+  const x = el('video', { preload: 'metadata', muted: true, src });
+  try { await new Promise((ok, no) => { x.onloadedmetadata = ok; x.onerror = no; }); const m = { dur: x.duration, w: x.videoWidth, h: x.videoHeight }; if (!m.w || !isFinite(m.dur)) throw 0; return m; } finally { x.removeAttribute('src'); x.load(); }
+}
+let loading = 0;
+async function load(q, o = {}) {
+  const my = ++loading, wait = T('Opening…', '正在打开…'), slow = o.quiet ? 0 : setTimeout(() => toast(wait, 1), 500);
+  try {
+    const f = await api('open?' + q).catch(e => { throw e.message === '空文件夹' ? T('There is no video in this folder', '这个文件夹里没有视频') : e.message === '不是视频' ? T('Only videos can be opened', '只能打开视频') : e.message === '存不了' ? T('This browser does not allow saving notes here. Try Chrome or Edge, not in a private window', '这个浏览器不让存意见，请换 Chrome 或 Edge，不要用无痕窗口') : e.message === DOWN ? DOWN : T('This film is no longer there', '找不到这个片子了'); }); if (!f || my !== loading) return false;
+    const segs = await Promise.all(f.files.map(async x => { const src = web ? x.src : `/v?p=${enc(x.path)}&${x.ver}`; return { src, ...await probe(src).catch(() => { throw T('Cannot play this file: ', '放不了这个文件：') + x.name; }) }; }));
+    if (my !== loading) return false;
+    let saved, n; const mine = () => film && !o.quiet; do { if (mine()) keep(); n = seq; await flush(); saved = await api('take?id=' + enc(f.id), f.files.map(({ name, ver }) => ({ name, ver }))); } while (n !== seq || (mine() && (typed() || say.value)));      // 没按回车的话先存到原来那部；这中间又说了话，就再来一次
+    if (my !== loading || (o.quiet && talking())) return false;
+    const r = o.quiet && edit && !edit.id ? edit.r : 0; build(f, segs, saved, o); if (r) open(r); return true;       // 正开着一个空框，换完还在原处
+  } catch (e) { if (!o.quiet && my === loading) toast(typeof e === 'string' ? e : e.message === DOWN ? DOWN : T('Could not open it. Try again', '没打开，再点一次')); return false; }
+  finally { clearTimeout(slow); if ($('#toast').textContent === wait) $('#toast').classList.remove('on'); }
+}
+const typed = () => !!edit && txt.value !== ((notes.find(n => n.id === edit.id) || {}).text || ''), talking = () => !!(typed() || say.value || drag || tap || from);       // 只是点开看着、开着空框，不算在说
+function build(f, segs, saved, o) {
+  const old = o.quiet && film && v() && v().readyState >= 2; if (old) reel.still(v()); S.forEach(s => { shut(s); s.box.remove(); }); ghost = null; const my = ++landing; cover.hidden = !old; reel.clear(); web?.only(segs.map(s => s.src));      // 自己换新版：旧的最后一帧先留着，新的出来再拿掉，中间不黑
+  if (!o.quiet) $('#toast').classList.remove('on'); calm(); gone = []; film = f; film.q = f.ps.map(p => '&p=' + enc(p)).join(''); film.rev = saved.rev || 0; S = segs; TOTAL = 0; cur = 0; FPS = 60; edit = back = null; txt.value = ''; pop.hidden = true; mark(null);
+  if (!web) history.replaceState(null, '', '/' + film.q.replace('&', '?')); $('#title').textContent = f.name; document.title = f.name + T(' - Review', ' - 审片'); document.body.classList.remove('none');
+  S.forEach(s => { s.start = TOTAL; TOTAL += s.dur; });
+  S.forEach((s, i) => {
+    s.box = el('div', { className: 'seg' }); s.box.style.left = s.start / TOTAL * 100 + '%'; s.box.style.width = s.dur / TOTAL * 100 + '%';
+    const d = el('div'), n = Math.max(1, Math.round(s.dur / TOTAL * 13)), old = (saved.seen || {})[f.files[i].name] || {}; s.seen = new Uint8Array(Math.max(1, Math.floor(s.dur)));
+    if (old.ver === f.files[i].ver) [...old.bits].forEach((c, k) => { if (c === '1' && k < s.seen.length) s.seen[k] = 1; });
+    d.append(...Array.from({ length: n }, () => el('i'))); if (S.length > 1) d.append(el('em', { innerHTML: part(i) })); s.box.append(d); $('#track').append(s.box);
+    grab(s.src, t => Array.from({ length: n }, (_, k) => (k + .5) / n * t), 192, 108, (k, pic) => { d.children[k].style.backgroundImage = `url("${pic}")`; }, () => film !== f);
+  });
+  adopt(saved);
+  const g = o.pos ?? saved.pos ?? 0; show(0, 0); if (g) seek(Math.min(g, TOTAL - .1)); $('#big').hidden = !!o.quiet; order(); render(); icon(); if (o.play) play(); else home(); last = state(); prep(f); if (old) { const off = () => { if (my === landing) cover.hidden = true; }; v().requestVideoFrameCallback(() => requestAnimationFrame(off)); setTimeout(off, 1500); }
+}
+function adopt(d) { notes = d.notes.flatMap(n => { let i = film.files.findIndex(x => x.name === n.f && x.ver === n.ver); if (i < 0) i = film.files.findIndex(x => x.name === n.f); return i < 0 ? [] : [{ ...n, seg: i, was: n.t, t: Math.min(n.t, S[i].dur - .02), pic: web ? web.pic(film.id, n.id) : `/pic/${enc(film.id)}/${enc(n.id)}.jpg` }]; }); film.rev = d.rev; }
+let job = Promise.resolve();            // 小图一张一张在后台截，不和播放抢
+function grab(src, times, W, H, put, stop) {
+  job = job.then(async () => {
+    if (stop()) return; const x = el('video', { muted: true, preload: 'auto', src }), once = ev => new Promise((ok, no) => { x['on' + ev] = ok; x.onerror = no; });
+    try {
+      await once('loadedmetadata'); const T = times(x.duration), k = Math.min(W / x.videoWidth, H / x.videoHeight), c = el('canvas', { width: Math.round(x.videoWidth * k), height: Math.round(x.videoHeight * k) });
+      for (let i = 0; i < T.length && !stop(); i++) { const s = once('seeked'); x.currentTime = T[i]; await s; c.getContext('2d').drawImage(x, 0, 0, c.width, c.height); put(i, c.toDataURL('image/jpeg', .7)); }
+    } finally { x.removeAttribute('src'); x.load(); }
+  }).catch(() => {});
+}
+
+// ---- 存和更新 ----
+// 每处改动马上存；没存上就排着队一直重试，接上为止
+let Q = [], busy = null, seq = 0, broke = false, leaving = false, last = '';
+function put(p, body) { seq++; Q.push([p + (p.includes('?') ? '&' : '?') + 'id=' + enc(film.id), typeof body === 'string' ? body : JSON.stringify(body), film]); return leaving ? 0 : flush(); }
+const flush = () => busy || (Q.length ? busy = drain().finally(() => { busy = null; }) : Promise.resolve());
+async function drain() {
+  while (Q.length) { const [p, body, f] = Q[0]; try { const r = await api(p, body); Q.shift(); if (r.rev) f.rev = r.was === f.rev ? r.rev : -1; ok(); } catch { lost(); break; } }     // -1：别的窗口也改过，回头重新拿一次
+}
+const lost = () => { broke = true; toast(shell || web ? T('Not saved! Keep this window open, retrying', '没存上！先别关窗口，正在重试') : T('Not saved! Keep this page open and start Review again', '没存上！这一页先别关，重新打开审片就会补存'), 1); }, ok = () => { if (broke && Q.length < 1) { broke = warned = false; spare([]); toast(T('Back online, everything is saved', '接上了，都存好了')); } };
+const state = () => JSON.stringify({ name: film.name, pos: +now().toFixed(3), seen: Object.fromEntries(S.map((s, i) => [film.files[i].name, { ver: film.files[i].ver, bits: s.seen.join('') }])) });
+async function save() { if (!film) return; const s = state(); if (s === last && !broke) return; try { await api('state?id=' + enc(film.id), s); last = s; ok(); } catch { lost(); } }
+setInterval(() => { if (Q.length) flush(); post(); }, 2000);
+const spare = L => { try { if (L.length) localStorage.setItem('left', JSON.stringify(L.map(x => x.slice(0, 2)))); else localStorage.removeItem('left'); } catch {} };
+let others = []; const left = () => { try { return JSON.parse(localStorage.getItem('left') || '[]'); } catch { return []; } };      // others：网页版里别的网页关的时候留下的，不能盖掉
+addEventListener('pagehide', () => {    // 关窗口、刷新：打到一半的字也留下
+  if (web) others = left(); if (!film) return Q.length ? spare([...others, ...Q]) : 0; leaving = true; keepPop(); if (say.value.trim()) add(say.value.trim(), null); say.value = '';
+  if (web) return spare([...others, ...Q, ...(state() !== last ? [['state?id=' + enc(film.id), state()]] : [])]);
+  spare(Q.filter(([p, body]) => broke || !navigator.sendBeacon('/api/' + p, body)));      // 没送出去的先记在浏览器里，下次打开补上
+  if (state() !== last) navigator.sendBeacon('/api/state?id=' + enc(film.id), state());
+  order(); tell(); for (const [id, s] of out) navigator.sendBeacon('/api/live?id=' + enc(id), s);
+});
+addEventListener('pageshow', e => { leaving = false; if (web && e.persisted) spare(others); });       // 退回来的网页还记着没存的，不用再补
+let pend = '', held = false, app = 0, miss = 0, denied = null, nudged = '';
+async function check() {                // AI 把片子改好覆盖了，这里自己换成新的
+  if (!film || held) return; held = true;
+  try {
+    const f = film, r = await api('ver?id=' + enc(f.id) + f.q), k = r.sig + (r.rev !== f.rev ? r.rev : ''); if (f !== film) return; app = app || r.app;
+    if (r.app !== app && !playing() && !talking() && !Q.length && !full && !document.fullscreenElement) return location.reload();       // 审片自己更新了
+    if (r.sig === f.sig && r.rev === f.rev) { pend = ''; return; }
+    if (k !== pend) { pend = k; miss = 0; return; }          // 连着两次一样，才算写完了
+    if (r.sig !== f.sig && (typed() || say.value) && nudged !== k) { nudged = k; toast(T('A new version is ready. It loads once you press Enter on this note', '新版好了，按回车说完这条就换上'), 1); }
+    if (talking() || Q.length || busy) return;      // 正在说话，先不打断
+    if (r.sig === f.sig) { const n = seq, d = await api('take?peek=1&id=' + enc(f.id), f.files.map(({ name, ver }) => ({ name, ver }))); if (f === film && n === seq && !talking()) { adopt(d); order(); render(); } return; }     // 只是别的窗口多了几句。peek：只看不变灰，网页版里这边手上的可能还是旧片子
+    if (await load(f.q.slice(1), { quiet: 1, pos: now(), play: playing() || f.resume })) toast(T('New version loaded', '片子更新了')); else if (f === film && !talking() && ++miss === 3) toast(T('The new file will not play. Still showing the last version', '新换的文件放不了，还是上一版'), 1);
+  } catch (e) { if (web && e.name === 'NotAllowedError' && denied !== film) { denied = film; toast(T('The browser no longer lets this page read the file. Open the film again to see the new version', '浏览器不让再读这个文件了，重新打开一次片子，才看得到新版'), 1); } } finally { held = false; }
+}
+setInterval(check, 2000); addEventListener('focus', check);
+
+// ---- 其他 ----
+$('#play').onclick = $('#big').onclick = () => toggle();
+rates.append(...[2, 1.5, 1.25, 1, .75, .5].map(x => el('button', { textContent: x + 'x', className: x === rate ? 'on' : '', onclick: e => { rate = x; if (film) v().playbackRate = x; $('#spd').textContent = x + 'x'; for (const b of rates.children) b.classList.toggle('on', b === e.target); rates.hidden = true; home(); } })));
+$('#spd').onclick = () => { rates.hidden = !rates.hidden; home(); }; addEventListener('input', () => { rates.hidden = true; });
+addEventListener('pointerdown', e => { if (!rates.hidden && !e.target.closest('#rate')) { e.stopPropagation(); rates.hidden = true; } }, true);   // 点旁边只是收起倍速，不会多标一处
+const home = () => (edit ? txt : say).focus({ preventScroll: true });
+const wide = () => { if (shell) shell('full'); else if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }; $('#fs').onclick = () => { wide(); home(); };
+const hint = () => { say.placeholder = ask.clientWidth && ask.clientWidth < 250 ? T('Sound, pacing…', '声音、节奏，在这里说') : T('Sound, pacing, anything else', '声音、节奏、整段，在这里说'); }; addEventListener('resize', () => { hint(); if (edit) place(edit.r); flags(); }); document.addEventListener('fullscreenchange', () => edit && place(edit.r));
+// ---- 和窗口说话（在 Review.exe 里才有）----
+const shell = window.ipc && window.chrome && window.chrome.webview ? s => window.ipc.postMessage(s) : null; let full = false;
+window.host = m => { if ('hover' in m) document.body.classList.toggle('drop', m.hover); if (m.open) take(m.open); if ('full' in m) full = m.full; if (m.bye) bye(); };
+if (web) {                               // 网页版：拖进来的浏览器会把文件给我们
+  const lit = on => document.body.classList.toggle('drop', on); addEventListener('dragover', () => lit(true)); addEventListener('dragleave', e => { if (!e.relatedTarget) lit(false); });
+  addEventListener('drop', e => { lit(false); web.drop(e).then(take); }); addEventListener('beforeunload', e => { if (Q.length) e.preventDefault(); });
+} else if (!shell) {                     // 用浏览器看：没有窗口帮忙，这几样自己来
+  addEventListener('drop', () => { toast(T('A web page cannot see where the file is. Use “Open film” at the top left', '网页里拿不到文件的位置，请点左上角的「打开片子」')); }); addEventListener('beforeunload', e => { if (Q.length) e.preventDefault(); });
+  setInterval(() => fetch('/api/ping').catch(() => {}), 20000); addEventListener('pagehide', () => navigator.sendBeacon('/api/gone'));      // 让后台知道还有人在看；都关了它就自己退
+}
+let warned = false; async function bye() { try { if (film) { if (ghost) land(); keep(); await Promise.race([Promise.all([flush().then(save), post()]), new Promise(k => setTimeout(k, 2300))]); if (Q.length) { spare(Q); if (!warned) { warned = true; toast((k => T(`${k} not saved yet, please wait. To close anyway, click the X again; it will be saved next time`, `还有 ${k} 条没存上，先别关。非要关就再点一次叉，下次打开会补存`))(Q.filter(x => x[0].startsWith('note')).length || 1), 1); return shell('stay'); } } } } catch {} shell('bye'); }       // 关窗口：打到一半的字也存好再走
+addEventListener('contextmenu', e => { if (!e.target.closest('textarea')) e.preventDefault(); });
+let lately = 0;                         // 最近一次在放的时刻：片子放到一半被覆盖，换好后接着放
+(function tick() {
+  requestAnimationFrame(tick); if (!film) return; const s = S[cur];
+  if (playing()) { s.seen[Math.min(s.seen.length - 1, Math.floor(s.v.currentTime))] = 1; lately = performance.now(); }
+  reel.draw(); $('#head').style.left = now() / TOTAL * 100 + '%'; $('#tc').innerHTML = `<b>${fmt(now())}</b> / ${fmt(TOTAL)}`;
+})();
+setInterval(() => { if (film) { status(); if (playing() || broke) save(); } }, 2000);
+try { Q = JSON.parse(localStorage.getItem('left') || '[]').map(x => [...x, {}]); localStorage.removeItem('left'); } catch {}
+// ---- 中英切换：右上角一点就换，下次还是这个 ----
+function words() {
+  document.documentElement.lang = zh ? 'zh-CN' : 'en'; const w = x => x.split('|')[+zh]; for (const e of document.querySelectorAll('[data-t]')) e.textContent = w(e.dataset.t); for (const e of document.querySelectorAll('[data-p]')) e.placeholder = w(e.dataset.p); for (const e of document.querySelectorAll('[data-h]')) e.title = w(e.dataset.h); for (const e of document.querySelectorAll('[data-a]')) e.setAttribute('aria-label', w(e.dataset.a));
+  $('#lang').textContent = T('中文', 'EN'); document.body.dataset.drop = T('Drop to open', '松手就打开'); $('#start b').textContent = shell || web ? T('Drop a video here', '把片子拖到这里') : T('Click to choose a video', '点这里选一部片子'); $('#start span').textContent = shell || web ? T('or click to choose one', '或者点一下，从电脑里选') : ''; hint();
+  document.title = film ? film.name + T(' - Review', ' - 审片') : T('Review', '审片'); document.querySelectorAll('.seg em').forEach((e, i) => { e.innerHTML = part(i); }); if (film) render(); shine();
+}
+// ---- 日夜切换：同样记住。按钮上画的是点了会变成的样子；窗口的标题栏跟着变 ----
+let light = document.documentElement.classList.contains('light');
+function shine() { document.documentElement.classList.toggle('light', light); const b = $('#sun'), s = d => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`; b.innerHTML = light ? s('<path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7z"/>') : s('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.2v1.6M12 20.2v1.6M2.2 12h1.6M20.2 12h1.6M5.1 5.1l1.1 1.1M17.8 17.8l1.1 1.1M5.1 18.9l1.1-1.1M17.8 6.2l1.1-1.1"/>'); b.title = b.ariaLabel = light ? T('Dark mode', '夜间模式') : T('Light mode', '日间模式'); }
+$('#sun').onclick = () => { light = !light; shine(); if (shell) shell(light ? 'light' : 'dark'); api('look?v=' + (light ? 'light' : 'dark'), []).catch(() => {}); if (film) home(); };
+$('#lang').onclick = () => { zh = !zh; api('lang?v=' + (zh ? 'zh' : 'en'), []).catch(() => {}); words(); if (film) home(); }; words();
+// 打开就是空的，不自己去开上次那部；网址里带着片子（拖进来、AI 打开、刷新）才开
+const asked = web ? '' : location.search.slice(1); (asked ? load(asked) : Promise.resolve()).then(() => { if (shell) shell('ready'); });
+</script>
+</body>
+</html>

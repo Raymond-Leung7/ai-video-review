@@ -1,0 +1,6 @@
+* text=auto
+*.exe binary
+*.ico binary
+*.jpg binary
+*.png binary
+docs/index.html text eol=lf
